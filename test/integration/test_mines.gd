@@ -68,6 +68,17 @@ func test_a_long_frame_cant_carry_the_helicopter_past_its_drop() -> void:
 	assert_signal_emitted(destroyer.sh60, "done")
 
 
+func test_a_cloaked_destroyer_circles_instead_of_showing_where_its_mine_goes() -> void:
+	var destroyer: Destroyer = spawn(p0, "destroyer", Vector2i(5, 7))
+	destroyer.cloaked = true
+	destroyer.use_secondary(Vector2i(28, 2))
+	assert_true(destroyer.sh60.patrolling, "circling")
+	var mine_at := destroyer.sh60.to_local(game.grid.get_hex_center(Vector2i(28, 2)))
+	var path: Curve2D = destroyer.sh60.path.curve
+	for i in path.point_count:
+		assert_gt(path.get_point_position(i).distance_to(mine_at), 100.0, "stays away")
+
+
 func test_a_long_frame_cant_strand_a_depth_charge_past_its_target() -> void:
 	var destroyer: Destroyer = spawn(p0, "destroyer", Vector2i(5, 7))
 	watch_signals(destroyer.sh60)
