@@ -1,5 +1,6 @@
 extends GutTest
-# Lay Mine from the README: what sets a mine off, and what it does
+# Lay Mine from the README: what sets a mine off and what it does, and the
+# helicopter that drops it
 
 const ROOT_SCENE := preload("res://game/root.tscn")
 
@@ -54,3 +55,25 @@ func test_a_ship_starting_its_turn_on_a_mine_is_safe_until_it_moves() -> void:
 	p1.new_turn()
 	assert_false(ship.hit_hexes.has(true))
 	assert_true(tile.is_mined)
+
+
+func test_a_long_frame_cant_carry_the_helicopter_past_its_drop() -> void:
+	var destroyer: Destroyer = spawn(p0, "destroyer", Vector2i(5, 7))
+	watch_signals(destroyer.sh60)
+	destroyer.sh60.mine(Vector2i(25, 7))
+	# Spun up, then one frame that goes most of the way there and past it
+	destroyer.sh60.rotor_speed = SH60.FLYING_ROTOR_SPEED
+	var to_target: float = destroyer.sh60.path.curve.get_baked_length() / 2.0
+	destroyer.sh60._process((to_target + 100) / SH60.SPEED)
+	assert_signal_emitted(destroyer.sh60, "done")
+
+
+func test_a_long_frame_cant_strand_a_depth_charge_past_its_target() -> void:
+	var destroyer: Destroyer = spawn(p0, "destroyer", Vector2i(5, 7))
+	watch_signals(destroyer.sh60)
+	destroyer.sh60.bomb(Vector2i(25, 7))
+	destroyer.sh60.rotor_speed = SH60.FLYING_ROTOR_SPEED
+	var to_target: float = destroyer.sh60.path.curve.get_baked_length() / 2.0
+	destroyer.sh60._process((to_target + 100) / SH60.SPEED)
+	await wait_process_frames(2)
+	assert_signal_emitted(destroyer.sh60, "done")

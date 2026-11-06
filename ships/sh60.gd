@@ -66,7 +66,9 @@ func _process(delta: float) -> void:
 			var heading := (ahead - path_follow.position).angle() + PI / 2
 			chassis.rotation = lerp_angle(chassis.rotation, heading, delta * 5)
 
-	if path_follow.position.distance_to(dest) < 20 and (bombing or mining):
+	# By how far along its path it's come: a long enough frame carries it right
+	# over any area around the target, and whoever awaits the drop waits for ever
+	if (bombing or mining) and path_follow.progress >= path.curve.get_baked_length() / 2.0 - 20:
 		var dropping_charge := bombing
 		bombing = false
 		mining = false
@@ -74,7 +76,8 @@ func _process(delta: float) -> void:
 		if dropping_charge:
 			var projectile: Projectile = PROJECTILE_SCENE.instantiate()
 			ship.spawn(projectile)
-			projectile.launch(path_follow.global_position, target_hex)
+			# It has no speed of its own, so it has to start out on the target
+			projectile.launch(ship.grid.get_hex_center(target_hex), target_hex)
 			await projectile.done
 		Sfx.play(self, DROP_SOUND)
 		done.emit()
