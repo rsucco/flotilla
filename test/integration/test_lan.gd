@@ -168,7 +168,7 @@ func test_conceding_ends_both_games() -> void:
 		)
 	var victory: Node = drivers[1]._dialog(guest, "res://gui/victory.tscn")
 	assert_string_contains(victory.get_node("VBoxContainer/Label").text, "You win!")
-	assert_false(victory.get_node("VBoxContainer/HBoxContainer/Rematch").visible, "no rematch yet")
+	assert_true(victory.get_node("VBoxContainer/HBoxContainer/Rematch").visible, "rematch offered")
 	assert_true(guest.get_node("VictoryMusic").playing, "the winner's music")
 	assert_true(host.get_node("DefeatMusic").playing, "and the loser's")
 
@@ -243,3 +243,99 @@ func test_leaving_during_setup() -> void:
 	await choose(host, "usa")
 	guest.free()
 	assert_string_contains(await victory_text(host), "left the game")
+
+
+# Both games at their end-of-game screens, by the host conceding
+func end_game() -> Array[Node]:
+	await start()
+	host._on_pause_menu_concede_requested()
+	var screens: Array[Node] = []
+	for game in [host, guest]:
+		await drivers[0].wait_until(
+			func() -> bool: return drivers[0]._dialog(game, "res://gui/victory.tscn") != null,
+			5,
+			"the victory screen"
+		)
+		screens.append(drivers[0]._dialog(game, "res://gui/victory.tscn"))
+	return screens
+
+
+func rematch_button(screen: Node) -> Button:
+	return screen.get_node("VBoxContainer/HBoxContainer/Rematch")
+
+
+func status(screen: Node) -> String:
+	return screen.get_node("VBoxContainer/RematchStatus").text
+
+
+func test_asking_for_a_rematch_invites_the_other_player() -> void:
+	var screens := await end_game()
+	drivers[0].press(rematch_button(screens[0]))
+	assert_true(rematch_button(screens[0]).disabled, "the asker waits")
+	assert_string_contains(status(screens[0]), "Waiting for")
+	await drivers[0].wait_until(func() -> bool: return guest.rematch_wanted, 5, "the invitation")
+	assert_string_contains(status(screens[1]), "wants a rematch")
+	assert_eq(rematch_button(screens[1]).text, "Accept Rematch")
+
+
+func test_a_rematch_starts_when_both_agree_on_the_same_link() -> void:
+	var screens := await end_game()
+	var restarted := [false, false]
+	host.restart = func() -> void: restarted[0] = true
+	guest.restart = func() -> void: restarted[1] = true
+	var links: Array[Link] = [host.players[1].link, guest.players[0].link]
+	drivers[0].press(rematch_button(screens[0]))
+	await drivers[0].wait_until(func() -> bool: return guest.rematch_wanted, 5, "the invitation")
+	assert_eq(restarted, [false, false], "not until the other agrees")
+	drivers[1].press(rematch_button(screens[1]))
+	await drivers[0].wait_until(func() -> bool: return restarted[0], 5, "the host to hear")
+	assert_eq(restarted, [true, true])
+	# As reloading the scene would
+	host.free()
+	guest.free()
+	await wait_process_frames(1)
+	assert_false(links[0].closed, "the link survives the old game")
+	Root.link = links[0]
+	Root.hosting = true
+	host = add_child_autofree(ROOT_SCENE.instantiate())
+	Root.link = links[1]
+	Root.hosting = false
+	guest = add_child_autofree(ROOT_SCENE.instantiate())
+	drivers.assign([GameDriver.new(host), GameDriver.new(guest)])
+	# Already linked, so the host's islands have gone: clear them on both boards
+	await drivers[0].wait_until(func() -> bool: return guest.choosing, 5, "the guest's setup")
+	drivers[0].prepare_board()
+	drivers[1].prepare_board()
+	await start()
+
+
+func test_asking_at_the_same_time_starts_a_rematch() -> void:
+	var screens := await end_game()
+	var restarted := [false, false]
+	host.restart = func() -> void: restarted[0] = true
+	guest.restart = func() -> void: restarted[1] = true
+	drivers[0].press(rematch_button(screens[0]))
+	drivers[1].press(rematch_button(screens[1]))
+	await drivers[0].wait_until(
+		func() -> bool: return restarted[0] and restarted[1], 5, "both to hear"
+	)
+	assert_eq(restarted, [true, true])
+
+
+func test_leaving_for_the_menu_turns_a_rematch_down() -> void:
+	var screens := await end_game()
+	drivers[0].press(rematch_button(screens[0]))
+	guest.free()
+	await drivers[0].wait_until(
+		func() -> bool: return not rematch_button(screens[0]).visible, 5, "the news"
+	)
+	assert_string_contains(status(screens[0]), "left")
+	assert_eq(host.get_children().filter(func(n: Node) -> bool: return n == screens[0]).size(), 1)
+
+
+func test_no_rematch_after_they_leave_mid_game() -> void:
+	await start()
+	guest.free()
+	await victory_text(host)
+	var screen: Node = drivers[0]._dialog(host, "res://gui/victory.tscn")
+	assert_false(rematch_button(screen).visible)

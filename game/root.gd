@@ -64,6 +64,13 @@ var choosing := false
 # Ended early, in a LAN game: the other player left or the games fell out of
 # step. Whatever was waiting on them stops there.
 var over := false
+# The end-of-game screen, once it's up
+var end_screen: Node
+# Who wants a rematch in a LAN game, and what starts it (a function so the tests,
+# which play both games in one scene tree, can stand in for reloading it)
+var rematch_asked := false
+var rematch_wanted := false
+var restart := func() -> void: get_tree().reload_current_scene()
 # The board and fleets this game started with, once both players have chosen
 var setup := {}
 # Tells this game's saves from others', to mark them finished when it ends.
@@ -114,6 +121,7 @@ func _ready() -> void:
 			theirs.back_in_touch.connect(_on_back_in_touch)
 			theirs.gone.connect(_on_gone)
 			theirs.out_of_step.connect(_on_out_of_step)
+			theirs.rematch_wanted.connect(_on_rematch_wanted)
 	players[0].opponent = players[1]
 	players[1].opponent = players[0]
 	for player in players:
@@ -336,6 +344,7 @@ func play_game() -> void:
 		if players[1 - player_up].can_fight():
 			player_up = 1 - player_up
 
+	over = true
 	# Nothing left to carry on with, though its saves can still be loaded
 	SaveGame.mark_finished(game_id)
 	var winner := 0 if players[0].can_fight() else 1
@@ -365,9 +374,42 @@ func _victory(winner: int) -> Node:
 	victory.names.assign(players.map(func(p: Player) -> String: return p.navy_name()))
 	if not hot_seat:
 		victory.names[seat] = "You"
-	victory.rematch = mode != Mode.LAN
+	if mode == Mode.LAN:
+		var link_now: Link = players[1 - seat].link
+		victory.online = true
+		victory.rematch = link_now.linked and not link_now.closed
+		victory.rematch_asked.connect(_on_rematch_asked)
 	add_child(victory)
+	end_screen = victory
+	if rematch_wanted and victory.rematch:
+		victory.invited_by(players[1 - seat].navy_name())
 	return victory
+
+
+func _on_rematch_asked() -> void:
+	rematch_asked = true
+	var theirs: RemotePlayer = players[1 - seat]
+	theirs.ask_rematch()
+	if rematch_wanted:
+		_start_rematch()
+	else:
+		end_screen.wait_for(theirs.navy_name())
+
+
+func _on_rematch_wanted() -> void:
+	rematch_wanted = true
+	if rematch_asked:
+		_start_rematch()
+	# Else it waits for our end-of-game screen, if that isn't up yet
+	elif end_screen != null:
+		end_screen.invited_by(players[1 - seat].navy_name())
+
+
+func _start_rematch() -> void:
+	var theirs: RemotePlayer = players[1 - seat]
+	theirs.keep_link = true
+	link = theirs.link
+	restart.call()
 
 
 # Heard from them again after a blip (_process() counted it down meanwhile)
@@ -377,7 +419,10 @@ func _on_back_in_touch() -> void:
 
 # They left, or never came back: as good as conceding
 func _on_gone(left: bool) -> void:
-	if _end_early():
+	# Too late to concede, but a rematch is off
+	if end_screen != null:
+		end_screen.no_rematch(players[1 - seat].navy_name())
+	elif _end_early():
 		var victory := _victory(seat)
 		var how := "left the game" if left else "dropped out"
 		victory.update_winner(seat + 1, 2 - seat, how)

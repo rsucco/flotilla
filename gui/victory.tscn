@@ -34,6 +34,10 @@ layout_mode = 2
 theme_override_constants/h_separation = 16
 columns = 3
 
+[node name="RematchStatus" type="Label" parent="VBoxContainer"]
+visible = false
+horizontal_alignment = 1
+
 [node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer"]
 offset_top = 35.0
 offset_right = 245.0
@@ -49,14 +53,7 @@ text = "Rematch"
 offset_left = 72.0
 offset_right = 159.0
 offset_bottom = 20.0
-text = "Title Screen"
-
-[node name="Quit" type="Button" parent="VBoxContainer/HBoxContainer"]
-offset_left = 163.0
-offset_right = 245.0
-offset_bottom = 20.0
-text = "Quit Game"
+text = "Main Menu"
 
 [connection signal="pressed" from="VBoxContainer/HBoxContainer/Rematch" to="." method="_on_Rematch_pressed"]
 [connection signal="pressed" from="VBoxContainer/HBoxContainer/Title" to="." method="_on_Title_pressed"]
-[connection signal="pressed" from="VBoxContainer/HBoxContainer/Quit" to="." method="_on_Quit_pressed"]

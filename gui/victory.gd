@@ -1,9 +1,14 @@
 extends PanelContainer
 
+# In a LAN game: our player wants a rematch, which takes the other player too
+signal rematch_asked
+
 # What to call each player, set by Root before update_winner()
 var names: Array[String] = ["Player 1", "Player 2"]
-# Whether a rematch can start from here (a LAN game's needs the other player)
+# Whether a rematch can start from here (a LAN game's needs a working link)
 var rematch := true
+# A LAN game's: the other player has to agree
+var online := false
 
 
 func _ready() -> void:
@@ -49,16 +54,42 @@ func show_stats(players: Array, turns: int) -> void:
 			$VBoxContainer/Stats.add_child(label)
 
 
-func _on_Quit_pressed() -> void:
-	Sfx.quit(get_tree())
-
-
 func _on_Title_pressed() -> void:
 	get_tree().change_scene_to_file("res://gui/title_screen.tscn")
 
 
 func _on_Rematch_pressed() -> void:
-	get_tree().reload_current_scene()
+	if online:
+		rematch_asked.emit()
+	else:
+		get_tree().reload_current_scene()
+
+
+# We've asked, and `who` hasn't answered yet
+func wait_for(who: String) -> void:
+	_say_rematch("Waiting for " + who + "…")
+	var button: Button = $VBoxContainer/HBoxContainer/Rematch
+	button.disabled = true
+	$VBoxContainer/HBoxContainer/Title.grab_focus(true)
+
+
+# `who` has asked for a rematch
+func invited_by(who: String) -> void:
+	_say_rematch(who + " wants a rematch.")
+	$VBoxContainer/HBoxContainer/Rematch.text = "Accept Rematch"
+	$VBoxContainer/HBoxContainer/Rematch.grab_focus(true)
+
+
+# `who` has gone, so there's nobody left to play
+func no_rematch(who: String) -> void:
+	_say_rematch(who + " left.")
+	$VBoxContainer/HBoxContainer/Rematch.visible = false
+	$VBoxContainer/HBoxContainer/Title.grab_focus(true)
+
+
+func _say_rematch(text: String) -> void:
+	$VBoxContainer/RematchStatus.text = text
+	$VBoxContainer/RematchStatus.visible = true
 
 
 # Instead of a winner, when a game couldn't be finished

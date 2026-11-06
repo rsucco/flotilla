@@ -24,7 +24,7 @@ signal dropped(left: bool)
 
 # What both ends must agree on: the game's version, and this protocol's
 # (bump it whenever a message changes)
-const PROTOCOL := 2
+const PROTOCOL := 3
 const BEAT_MS := 1000
 
 var version := build()

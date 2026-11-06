@@ -14,10 +14,14 @@ signal back_in_touch
 signal gone(left: bool)
 # The two games no longer agree, so this one can't go on
 signal out_of_step(why: String)
+# They'd like another game
+signal rematch_wanted
 
 var link: Link
 # Whether this game is the host's
 var hosting := false
+# The link goes on to the next game, a rematch
+var keep_link := false
 # Where each of our ships goes, as sent from the other end
 var _placements: Array = []
 # The game as it was when we last sent our checksum of it, to log if they
@@ -37,7 +41,10 @@ func _ready() -> void:
 	link.received.connect(
 		func() -> void:
 			var last: Dictionary = link.inbox.back()
-			if last.get("type") == "stop":
+			if last.get("type") == "rematch":
+				link.inbox.pop_back()
+				rematch_wanted.emit()
+			elif last.get("type") == "stop":
 				print("LAN game stopped by them: ", last.get("why"))
 				_log_state("as we last sent it", _sent)
 				if hash(_sent) != checksum():
@@ -52,7 +59,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	super()
 	get_tree().process_frame.disconnect(link.poll)
-	link.close()
+	if not keep_link:
+		link.close()
 
 
 # The host's islands, which the guest's board takes
@@ -159,6 +167,11 @@ func _play() -> void:
 			grid.dice.reseed(move.seed)
 			await perform(ship, move.action, move.target)
 	made_move.emit()
+
+
+# Our player would like another game
+func ask_rematch() -> void:
+	link.send({"type": "rematch"})
 
 
 # The next message, which should be one of `types`, once it's arrived
