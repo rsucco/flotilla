@@ -4,7 +4,8 @@
 # JSON-lines file.
 #   test/sim/run.sh <out.jsonl> [games per pairing] [at once] [mirrors]
 # With "mirrors", only each persona against itself, to measure the seats.
-# A game that hangs is dropped after GAME_CAP seconds, and the whole batch stops
+# A game that stalls says so (STALL lines) and is dropped. One that hangs anyway is
+# dropped after GAME_CAP seconds, and the whole batch stops
 # after BATCH_CAP, keeping the games it finished (shuffled, so that a cut-off batch
 # isn't missing one persona's games).
 set -eu
@@ -32,7 +33,7 @@ for a in "${personas[@]}"; do
     done
 done | shuf | timeout "$BATCH_CAP" xargs -P "$jobs" -L 1 sh -c '
     timeout --foreground "$GAME_CAP" godot --headless --path . -s res://test/sim/simulate.gd -- \
-        "$0/$1-$2-$3.jsonl" "$3" "$1" "$2" 2>/dev/null | grep -E " won| draw" || true
+        "$0/$1-$2-$3.jsonl" "$3" "$1" "$2" 2>/dev/null | grep -E " won| draw|^STALL" || true
 ' "$parts" || true
 
 find "$parts" -name '*.jsonl' -exec cat {} + > "$out"

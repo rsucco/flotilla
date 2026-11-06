@@ -13,6 +13,9 @@ const SPEED := 20.0
 const MOST_TURNS := 40
 # A fleet down to this share of its points is in its endgame
 const ENDGAME := 0.25
+# A game with no AP spent for this long (msec) has stalled: says what it's stuck
+# on and gives up, rather than waiting for run.sh's cap
+const STALL_MS := 60000
 # Fleets by their AIPlayer.FLEETS index: classic, gun line, carrier group,
 # wolfpack, fortress
 const PERSONAS := {
@@ -99,7 +102,16 @@ func run() -> void:
 	# Each side's share of its points left, at the start of each turn
 	var left: Array = [[], []]
 	var turn := 0
+	var mark := []
+	var marked_at := Time.get_ticks_msec()
 	while not _ended() and game.current_turn <= MOST_TURNS:
+		if _progress() != mark:
+			mark = _progress()
+			marked_at = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - marked_at > STALL_MS:
+			_report_stall()
+			quit(3)
+			return
 		if game.current_turn != turn:
 			turn = game.current_turn
 			print(
@@ -238,3 +250,28 @@ func _record(ship: Ship) -> Dictionary:
 			return entry[1]
 	# A copy (a revealed one), or one we never saw: counted nowhere
 	return {"kills": 0, "hits": 0}
+
+
+# Changes whenever anyone does anything, as everything costs AP
+func _progress() -> Array:
+	var ap := []
+	for player in game.players:
+		ap.append(player.ships.map(func(ship: Ship) -> int: return ship.ap))
+	return [game.current_turn, game.player_up, ap]
+
+
+func _report_stall() -> void:
+	var stuck := []
+	for effect: Node in game.effects.get_children():
+		var state := [effect.name, effect.get_class()]
+		if effect is Projectile:
+			var shot: Projectile = effect
+			state.append_array([shot.position, shot.dest_hex, shot.speed, shot.moving, shot.held])
+		if effect is Missile:
+			var missile: Missile = effect
+			state.append_array(
+				[missile.enroute, missile.pitch, missile.height, missile.intercepted]
+			)
+		stuck.append(state)
+	print("STALL ", OS.get_cmdline_user_args(), " turn ", game.current_turn, " up ", game.player_up)
+	print("STALL effects ", stuck)
