@@ -26,6 +26,8 @@ func send(message: Dictionary) -> void:
 
 
 func _pump() -> void:
+	if other == null:
+		return
 	# On the first poll, as a connection would
 	if not _greeted:
 		_greeted = true
@@ -35,12 +37,19 @@ func _pump() -> void:
 		_held.clear()
 	while not _wire.is_empty():
 		_deliver(_wire.pop_front())
-	if other.closed:
+	# Unless what we just delivered closed us
+	if other != null and other.closed:
 		_drop(true)
 
 
 func close() -> void:
+	if other == null:
+		return
 	# What's held goes first, as EnetLink flushes
 	other._wire.append_array(_held)
 	_held.clear()
 	closed = true
+	# Each holds the other, so neither would ever be freed
+	if other.closed:
+		other.other = null
+		other = null

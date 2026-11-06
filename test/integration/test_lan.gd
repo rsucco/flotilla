@@ -320,6 +320,9 @@ func test_asking_at_the_same_time_starts_a_rematch() -> void:
 		func() -> bool: return restarted[0] and restarted[1], 5, "both to hear"
 	)
 	assert_eq(restarted, [true, true])
+	# There's no next game here to take the link on
+	host.players[1].link.close()
+	guest.players[0].link.close()
 
 
 func test_leaving_for_the_menu_turns_a_rematch_down() -> void:

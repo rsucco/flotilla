@@ -32,12 +32,19 @@ static func join(address: String, port: int = PORT) -> EnetLink:
 
 func _listen() -> void:
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
-	_peer.peer_connected.connect(
-		func(id: int) -> void:
-			_peer.get_peer(id).set_timeout(0, TIMEOUT, TIMEOUT)
-			_say_hello()
-	)
-	_peer.peer_disconnected.connect(func(_id: int) -> void: _drop(true))
+	# Methods, not lambdas: a lambda would hold on to us, and the peer it's
+	# connected to is ours, so neither would ever be freed
+	_peer.peer_connected.connect(_on_peer_connected)
+	_peer.peer_disconnected.connect(_on_peer_disconnected)
+
+
+func _on_peer_connected(id: int) -> void:
+	_peer.get_peer(id).set_timeout(0, TIMEOUT, TIMEOUT)
+	_say_hello()
+
+
+func _on_peer_disconnected(_id: int) -> void:
+	_drop(true)
 
 
 func send(message: Dictionary) -> void:

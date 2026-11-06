@@ -26,6 +26,7 @@ func test_loopback_handshakes_then_carries_messages_in_order() -> void:
 	links[0].close()
 	await poll(links, func() -> bool: return not links[1].linked)
 	assert_signal_emitted(links[1], "dropped")
+	links[1].close()
 
 
 func test_different_builds_refuse_each_other() -> void:
@@ -35,6 +36,8 @@ func test_different_builds_refuse_each_other() -> void:
 	await poll(links, func() -> bool: return false, 3)
 	assert_false(links[0].linked)
 	assert_signal_emitted(links[0], "failed")
+	links[0].close()
+	links[1].close()
 
 
 func test_over_the_network() -> void:
