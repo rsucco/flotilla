@@ -33,6 +33,7 @@ const HELM := ["Forward", "Reverse", "Port", "Starboard"]
 # The ship type icons are dark grey, drawn for a light panel: brightened to
 # stand out on the dark one
 const ICON_TINT := Color(2.2, 2.2, 2.2)
+const END_TURN_LIT := Color(1.5, 1.25, 0.5)
 
 var ship_icons := {}
 # Whether the buttons show which button or key presses them: only while a
@@ -114,6 +115,11 @@ func set_buttons(enabled: Dictionary) -> void:
 		(find_child(button) as Button).disabled = not enabled[button]
 		if button == "EndTurn":
 			find_child(button).get_node("Glyph").modulate.a = 1.0 if enabled[button] else 0.4
+
+
+# Lights End Turn up once there's nothing left to attack with
+func highlight_end_turn(lit: bool) -> void:
+	find_child("EndTurn").modulate = END_TURN_LIT if lit else Color.WHITE
 
 
 # A button's own icon, shown unless its glyph is standing in

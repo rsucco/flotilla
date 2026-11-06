@@ -9,6 +9,8 @@ extends CanvasLayer
 signal finished
 # A ship sunk last turn has just been shown going down
 signal sinking_shown
+# An attack is being replayed: `ship` is its stand-in
+signal incoming(ship: Ship, kind: String)
 
 # Waits this long at most for the last explosions and sinkings to finish
 const SETTLE_TIMEOUT := 6.0
@@ -305,6 +307,7 @@ func _run() -> void:
 						battery.aim_turret(battery.turret, grid.get_hex_center(action.target), 1.0)
 			# No hiding where shots come from once the ship has given itself away
 			masking = action.revealed.is_empty()
+			incoming.emit(ghost, action.kind)
 			match action.kind:
 				"fire":
 					await ghost.fire(action.target)

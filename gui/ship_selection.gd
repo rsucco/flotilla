@@ -171,7 +171,9 @@ func _on_CountSlider_value_changed(_value: float) -> void:
 		if ship_type == "CoastalBattery":
 			max_count = mini(max_count, island_tiles)
 		max_count = mini(max_count, MAX_PER_TYPE)
-		slider(ship_type).max_value = max_count
+		# Godot draws a slider with no range as full, so it keeps one and locks
+		slider(ship_type).max_value = maxi(max_count, 1)
+		slider(ship_type).editable = max_count > 0
 		slider(ship_type).tick_count = max_count + 1
 	$VBoxContainer/Body/SelectionGrid/Points/PointsUsed.text = (
 		str(used_points) + "/" + str(POINTS_BUDGET)
@@ -206,7 +208,7 @@ func _on_Title_pressed() -> void:
 # Whether any leftover points could still buy a ship
 func can_add_ship() -> bool:
 	for ship_type: String in POINT_VALUES:
-		if slider(ship_type).value < slider(ship_type).max_value:
+		if slider(ship_type).editable and slider(ship_type).value < slider(ship_type).max_value:
 			return true
 	return false
 
@@ -246,4 +248,5 @@ func _on_Classic_pressed() -> void:
 	for ship_type: String in POINT_VALUES:
 		slider(ship_type).value = 0
 	for ship_type: String in POINT_VALUES:
-		slider(ship_type).value = 1
+		if slider(ship_type).editable:
+			slider(ship_type).value = 1

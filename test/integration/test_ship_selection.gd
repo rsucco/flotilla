@@ -34,3 +34,14 @@ func test_navy_name_follows_the_focus() -> void:
 	assert_eq(name_label.text, "Japan Maritime Self-Defense Force", "back to the chosen one")
 	(flags.get_node("uk") as Button).mouse_entered.emit()
 	assert_eq(name_label.text, "Royal Navy (taken)", "the opponent's, hovered")
+
+
+func test_a_type_with_none_to_choose_reads_empty() -> void:
+	var dialog: Node = add_child_autofree(SELECTION_SCENE.instantiate())
+	dialog.set_island_tiles(2)
+	dialog.get_node("VBoxContainer/Buttons/Classic").pressed.emit()
+	slider(dialog, "Carrier").value = 0
+	slider(dialog, "Corvette").value = 3
+	assert_lt(dialog.POINTS_BUDGET - dialog.used_points, 5, "too little left for a carrier")
+	assert_eq(slider(dialog, "Carrier").get_as_ratio(), 0.0)
+	assert_false(slider(dialog, "Carrier").editable, "and can't be moved")

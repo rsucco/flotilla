@@ -13,6 +13,10 @@ const HITMISS_TEXTURE := preload("res://gui/sprites/hitmiss.png")
 const TURN_SWAP_SCENE := preload("res://gui/local_turn_swap.tscn")
 const VICTORY_SCENE := preload("res://gui/victory.tscn")
 const MUSIC_FADE := 2.0
+# How long an "Incoming fire" toast stays, then fades
+const TOAST_TIME := 1.5
+const TOAST_FADE := 0.5
+const INCOMING_ABILITIES: Array[String] = ["Salvo", "Nuclear Strike", "ASW Strike", "EW Strike"]
 const SEA_SHADER := preload("res://game/sea.gdshader")
 const SEA := Color(0.04, 0.3, 0.52)
 const CHANNEL := Color(0.02, 0.19, 0.35)
@@ -72,6 +76,7 @@ var reveal_all := false
 var channel := Vector2.ZERO
 # The banner as it was before we lost touch, to put back
 var _banner_before := ""
+var _toast_fade: Tween
 # How far the water's light has moved on (seconds, paused with the game), and
 # on which Ambient beat it last did
 var _sea_phase := 0.0
@@ -121,13 +126,18 @@ func _ready() -> void:
 			local.ship_shown.connect(gui.update_ship_info)
 			local.buttons_changed.connect(gui.set_buttons)
 			local.end_turn_holding.connect(gui.show_end_turn_hold)
+			local.attacks_spent.connect($EndTurnPrompt.ask)
+			local.attacks_spent.connect(gui.highlight_end_turn.bind(true))
 		player.fleet_changed.connect(_update_fleets)
 		player.attack_started.connect(turn_replay.begin)
+		player.attack_started.connect(_on_attack_started.bind(player))
 		player.attack_landed.connect(turn_replay.land)
 		player.attack_resolved.connect(turn_replay.end)
 		player.mine_blast.connect(turn_replay.mine_blast.bind(player))
 	turn_replay.sinking_shown.connect(_update_fleets)
+	turn_replay.incoming.connect(_show_incoming)
 	gui.action_pressed.connect(_on_gui_action_pressed)
+	$EndTurnPrompt.end_chosen.connect(_on_gui_action_pressed.bind("EndTurn"))
 	add_child(effects)
 	turn_replay.effects = effects
 	hover_label = Node2D.new()
@@ -224,6 +234,7 @@ func _process(_delta: float) -> void:
 
 func play_game() -> void:
 	grid = Grid.new()
+	grid.logged.connect(queue_redraw)
 	for player in players:
 		player.grid = grid
 	# Where the current runs on past the board
@@ -309,11 +320,13 @@ func play_game() -> void:
 		while players[player_up].has_moves():
 			players[player_up].get_move()
 			await players[player_up].made_move
+			$EndTurnPrompt.close()
 			if over:
 				return
 			# For hits and repairs, which don't change the fleet
 			_update_fleets()
 		players[player_up].finish_turn()
+		gui.highlight_end_turn(false)
 		_banner("")
 		if turn_replay.watching != null:
 			turn_replay.stop_watching()
@@ -385,6 +398,7 @@ func _end_early() -> bool:
 		return false
 	over = true
 	_banner("")
+	$EndTurnPrompt.close()
 	pause_menu.close()
 	if players[seat].active:
 		players[seat].finish_turn()
@@ -464,6 +478,30 @@ func _set_up_lan() -> void:
 		"navies": [players[0].navy, players[1].navy]
 	}
 	game_id = ResourceUID.create_id()
+
+
+# The other player's turn playing out live
+func _on_attack_started(ship: Ship, kind: String, _target: Vector2i, player: Player) -> void:
+	if turn_replay.watching == player:
+		_show_incoming(ship, kind)
+
+
+# Says what's on its way, for attacks rather than scouting and supply
+func _show_incoming(ship: Ship, kind: String) -> void:
+	var attack := ship.weapon
+	if kind != "fire":
+		attack = (ship.special if kind == "special" else ship.secondary).name
+		if not attack in INCOMING_ABILITIES:
+			return
+	$Toast/Label.text = "Incoming fire: " + attack
+	$Toast.visible = true
+	$Toast.modulate.a = 1.0
+	if _toast_fade != null:
+		_toast_fade.kill()
+	_toast_fade = create_tween()
+	_toast_fade.tween_interval(TOAST_TIME)
+	_toast_fade.tween_property($Toast, "modulate:a", 0.0, TOAST_FADE)
+	_toast_fade.tween_callback($Toast.hide)
 
 
 # What a LAN game is waiting on, if anything, over the top of the board

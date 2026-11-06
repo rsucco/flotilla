@@ -1,6 +1,9 @@
 class_name Grid
 extends RefCounted
 
+# A tile's history gained an event, which may change how it's drawn
+signal logged
+
 # 31x15 board: columns 0-14 are player 0, 15 is no-man's-land, 16-30 are player 1
 const COLUMNS := 31
 const ROWS := 15
@@ -64,6 +67,7 @@ func tile(hex: Vector2i) -> Tile:
 
 func log_event(hex: Vector2i, event: String) -> void:
 	tile(hex).history.append([turn, event])
+	logged.emit()
 
 
 # Returns which player's side a hex is on, or -1 for no-man's-land/off-grid

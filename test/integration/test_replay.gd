@@ -330,3 +330,20 @@ func test_lay_mine_loop_is_one_smooth_lap() -> void:
 	assert_lt(rad_to_deg(sharpest), 20.0)
 	# Round the far side of the circle: less than one full turn
 	assert_between(rad_to_deg(turned), 180.0, 360.0, "one loop, not one and a half")
+
+
+func test_a_replayed_attack_says_its_incoming() -> void:
+	await driver.act("battleship", "Special", GameDriver.spot(1, "cruiser"))
+	await driver.end_turn()
+	assert_false(game.get_node("Toast").visible)
+	await driver.swap(true)
+	await driver.wait_until(func() -> bool: return game.get_node("Toast").visible, 20, "the toast")
+	assert_eq(game.get_node("Toast/Label").text, "Incoming fire: Salvo")
+
+
+func test_scouting_isnt_incoming_fire() -> void:
+	await driver.act("carrier", "Special", GameDriver.spot(1, "cruiser"))
+	await driver.end_turn()
+	await driver.swap(true)
+	await driver.wait_until(replay_done, 20, "the replay")
+	assert_false(game.get_node("Toast").visible)

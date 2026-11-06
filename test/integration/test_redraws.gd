@@ -43,3 +43,8 @@ func test_ap_dots_only_redraw_when_something_changes() -> void:
 	await wait_process_frames(2)
 	assert_gt(draws.get(game.players[0].pips, 0), 0, "a ship moved and spent AP")
 
+
+func test_a_new_marker_redraws_the_board_without_input() -> void:
+	game.grid.log_event(Vector2i(20, 7), "Miss")
+	await wait_process_frames(2)
+	assert_gt(draws.get(game, 0), 0)

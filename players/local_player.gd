@@ -7,6 +7,8 @@ signal ship_shown(ship: Ship)
 signal buttons_changed(enabled: Dictionary)
 # How far through End Turn's hold, 0 to 1 (0 once let go or done)
 signal end_turn_holding(fraction: float)
+# None of our ships can attack any more this turn, though some can still move
+signal attacks_spent
 
 const TILE_HIST_HOVER_TIME := 0.5
 # Ships with no AP left; opaque, since translucent means revealed
@@ -49,6 +51,8 @@ var end_turn_held := 0.0
 var pointer_hex := Grid.OFF_GRID
 # A move is under way (in a LAN game, the guest's waits on the host's answer)
 var acting := false
+# Whether we've said so this turn
+var told_spent := false
 
 
 func _init(num: int) -> void:
@@ -382,6 +386,7 @@ func _take_the_helm() -> void:
 		ship.visible = true
 	ships_with_moves = ships.filter(func(s: Ship) -> bool: return s.ap > 0)
 	_select_ship(ships_with_moves[0])
+	told_spent = false
 	on_hex_time = 0
 	active = true
 	pips.visible = true
@@ -427,3 +432,12 @@ func get_move() -> void:
 		ship.modulate = Color.WHITE if ship.ap > 0 else DONE_TINT
 	_select_ship(ships_with_moves[0])
 	awaiting_move = true
+	if not told_spent and not ships.any(_can_attack):
+		told_spent = true
+		attacks_spent.emit()
+
+
+func _can_attack(ship: Ship) -> bool:
+	if ship is SupplyTender and (ship as SupplyTender).ships_in_reach().is_empty():
+		return false
+	return ship.can_fire() or ship.can_special() or ship.can_secondary()
