@@ -107,8 +107,8 @@ func test_player_2s_long_cooldowns_start_a_turn_shorter_once() -> void:
 	assert_eq(salvo.cooldown_current, salvo.cooldown_interval - 1, "three turns")
 	assert_eq(mine.cooldown_current, mine.cooldown_interval - 1, "also on a secondary")
 	assert_eq(nuke.cooldown_current, nuke.cooldown_interval - 1, "six turns")
-	var asw := driver.ship_of(1, "destroyer").special
-	assert_eq(asw.cooldown_current, asw.cooldown_interval, "two turns is too short")
+	var recon := driver.ship_of(1, "carrier").special
+	assert_eq(recon.cooldown_current, recon.cooldown_interval, "two turns is too short")
 	await reload(game.save_state("swap"))
 	salvo = driver.ship_of(1, "battleship").special
 	assert_eq(salvo.cooldown_current, salvo.cooldown_interval - 1, "not again on loading")

@@ -517,11 +517,14 @@ func starboard() -> void:
 func check_for_mine() -> void:
 	for h in get_occupied_hexes():
 		var tile := grid.tile(h)
-		if tile.is_mined:
+		if tile.is_mined and not sunk:
 			tile.is_mined = false
 			mine_hit.emit(h)
-			# A random hex takes the hit (no effect if it's already damaged)
-			hit(grid.dice.pick(get_occupied_hexes()), self)
+			# A random undamaged hex takes the hit
+			var whole := get_occupied_hexes().filter(
+				func(o: Vector2i) -> bool: return not is_hex_hit(o)
+			)
+			hit(grid.dice.pick(whole), self)
 
 
 # fire/use_special/use_secondary are awaited by the caller until their

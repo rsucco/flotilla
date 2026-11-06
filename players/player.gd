@@ -81,8 +81,8 @@ func can_fight() -> bool:
 
 
 func has_moves() -> bool:
-	# Don't make any more moves if the opponent is defeated
-	if conceded or not opponent.can_fight():
+	# Don't make any more moves if either side is defeated
+	if conceded or not can_fight() or not opponent.can_fight():
 		return false
 	return ships.any(func(s: Ship) -> bool: return s.ap > 0)
 

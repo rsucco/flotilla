@@ -39,7 +39,7 @@ func test_ship_selection_shows_ship_details() -> void:
 	var info: Label = dialog.get_node("VBoxContainer/Body/Info")
 	dialog.get_node("VBoxContainer/Body/SelectionGrid/Destroyer").mouse_entered.emit()
 	assert_string_contains(info.text, "Destroyer: 3 hexes, 4 AP")
-	assert_string_contains(info.text, "Special: ASW Strike (2-turn cooldown)")
+	assert_string_contains(info.text, "Special: ASW Strike (3-turn cooldown)")
 	assert_string_contains(info.text, "Secondary: Lay Mine (3-turn cooldown)")
 	assert_false(info.text.contains("Passive"), "no passive to list")
 	# Tapping works too

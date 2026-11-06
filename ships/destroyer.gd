@@ -8,7 +8,7 @@ const ASW_STRIKE_DESC := (
 )
 const LAY_MINE_DESC := (
 	"Select a hex on opponent's board to place a mine; if any ships move over that tile, "
-	+ "they will take a hit in a random hex"
+	+ "they will take a hit in a random undamaged hex"
 )
 
 @onready var sh60: SH60 = $SH60
@@ -23,7 +23,7 @@ func _ready() -> void:
 	hit_hexes = [false, false, false]
 	ship_name = "Destroyer"
 	weapon = "Anti-Ship Missile"
-	special = SpecialAbility.new(2, "ASW Strike", ASW_STRIKE_DESC, 1)
+	special = SpecialAbility.new(3, "ASW Strike", ASW_STRIKE_DESC, 1)
 	secondary = SpecialAbility.new(3, "Lay Mine", LAY_MINE_DESC, 0)
 	move_sound = preload("res://audio/smallship.ogg")
 

@@ -39,8 +39,8 @@ Basic gameplay is similar to Battleship, with some exceptions:
 - Weapon: Anti-Ship Missiles
 - Size: 3
 - Points Cost: 3
-- Special Ability: (ASW Strike - 2 turns) Select a hex on opponent's board; if the hex or any of its direct neighbors contacts an enemy submarine, sink it instantly (does not affect ships)
-- Secondary Ability: (Lay Mine - 3 turns) Select a hex on opponent's board to place a mine; if any ships move over that tile, they will take a hit in a random hex
+- Special Ability: (ASW Strike - 3 turns) Select a hex on opponent's board; if the hex or any of its direct neighbors contacts an enemy submarine, sink it instantly (does not affect ships)
+- Secondary Ability: (Lay Mine - 3 turns) Select a hex on opponent's board to place a mine; if any ships move over that tile, they will take a hit in a random undamaged hex
 - Passive Ability: None
 - Drawbacks: None
 
