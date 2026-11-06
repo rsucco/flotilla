@@ -25,7 +25,7 @@ Basic gameplay is similar to Battleship, with some exceptions:
 - Points Cost: 2
 - Special Ability: None
 - Passive Ability: Must be hit eight times to destroy
-- Drawbacks: Can only be placed on island tiles, reveals itself when it fires, cannot move
+- Drawbacks: Can only be placed on island tiles, reveals itself when it fires, cannot move, no more than three per fleet
 
 ##### Corvette
 - Weapon: Deck Gun

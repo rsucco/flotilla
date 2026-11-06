@@ -5,6 +5,7 @@ signal confirmed(counts: Dictionary)
 
 const POINTS_BUDGET := 25
 const MAX_PER_TYPE := 5
+const MAX_BATTERIES := 3
 
 # Keyed by node name under SelectionGrid
 const POINT_VALUES := {
@@ -169,7 +170,7 @@ func _on_CountSlider_value_changed(_value: float) -> void:
 		@warning_ignore("integer_division")
 		var max_count: int = (POINTS_BUDGET - used_points + already_spent) / POINT_VALUES[ship_type]
 		if ship_type == "CoastalBattery":
-			max_count = mini(max_count, island_tiles)
+			max_count = mini(max_count, mini(island_tiles, MAX_BATTERIES))
 		max_count = mini(max_count, MAX_PER_TYPE)
 		# Godot draws a slider with no range as full, so it keeps one and locks
 		slider(ship_type).max_value = maxi(max_count, 1)

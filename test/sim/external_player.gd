@@ -44,6 +44,7 @@ func get_ship_selection() -> Dictionary:
 			"you": player_num,
 			"budget": SELECTION.POINTS_BUDGET,
 			"most_of_a_type": SELECTION.MAX_PER_TYPE,
+			"most_batteries": SELECTION.MAX_BATTERIES,
 			"costs": SELECTION.POINT_VALUES,
 			"your_islands": grid.get_num_island_tiles(player_num),
 			"islands": _pairs(grid.get_islands()),
@@ -70,6 +71,8 @@ func _legal_fleet(chosen: Variant) -> Dictionary:
 		points += fleet[ship_type] * SELECTION.POINT_VALUES[ship_type]
 	var batteries: int = fleet.get("CoastalBattery", 0)
 	if points > SELECTION.POINTS_BUDGET or batteries > grid.get_num_island_tiles(player_num):
+		return {}
+	if batteries > SELECTION.MAX_BATTERIES:
 		return {}
 	return fleet
 
