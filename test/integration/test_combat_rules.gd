@@ -327,7 +327,7 @@ func click(player: LocalPlayer, hex: Vector2i) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = game.grid.get_hex_center(hex)
+	event.position = game.get_viewport().canvas_transform * game.grid.get_hex_center(hex)
 	player._unhandled_input(event)
 
 

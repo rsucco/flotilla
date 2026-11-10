@@ -19,7 +19,8 @@ func show_history(hex: Vector2i, viewer: int) -> void:
 	var center := grid.get_hex_center(hex)
 	var new_position := center + Vector2(40, -60)
 	# Flip to the hex's left if it would run off the screen
-	if new_position.x + size.x > get_viewport_rect().size.x:
+	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
+	if new_position.x + size.x > view.end.x:
 		new_position.x = center.x - 40 - size.x
 	position = new_position
 	var events := events_for(hex, viewer)

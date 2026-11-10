@@ -17,6 +17,10 @@ const MUSIC_FADE := 2.0
 const TOAST_TIME := 1.5
 const TOAST_FADE := 0.5
 const INCOMING_ABILITIES: Array[String] = ["Salvo", "Nuclear Strike", "ASW Strike", "EW Strike"]
+# The screen everything is laid out for, the Steam Deck's. Other shapes of
+# screen widen (or heighten) the view rather than letterboxing it, and get more
+# sea around the layout, which stays in the middle (`_centre()`).
+const LAYOUT := Vector2(1280, 800)
 const SEA_SHADER := preload("res://game/sea.gdshader")
 const SEA := Color(0.04, 0.3, 0.52)
 const CHANNEL := Color(0.02, 0.19, 0.35)
@@ -151,7 +155,9 @@ func _ready() -> void:
 	hover_label = Node2D.new()
 	add_child(hover_label)
 	hover_label.draw.connect(_draw_hover_label)
-	pointer = get_viewport().get_mouse_position()
+	_centre()
+	get_viewport().size_changed.connect(_centre)
+	pointer = get_viewport().canvas_transform.affine_inverse() * get_viewport().get_mouse_position()
 	material = ShaderMaterial.new()
 	(material as ShaderMaterial).shader = SEA_SHADER
 	cursor = HexCursor.new()
@@ -169,9 +175,20 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
 		return
 	if event is InputEventMouse:
-		pointer = (event as InputEventMouse).position
+		pointer = (
+			get_viewport().canvas_transform.affine_inverse() * (event as InputEventMouse).position
+		)
 	queue_redraw()
 	hover_label.queue_redraw()
+
+
+# Shifts everything on the default canvas (the board, the HUD, dialogs) so
+# LAYOUT sits in the middle of the view. Input events don't get this shift, so
+# whatever reads a mouse position from one takes it back off.
+func _centre() -> void:
+	var offset := ((get_viewport_rect().size - LAYOUT) / 2).floor()
+	get_viewport().canvas_transform = Transform2D(0.0, offset)
+	queue_redraw()
 
 
 # What the tag over `hex` says, if it's shown at all
@@ -742,7 +759,7 @@ func _draw() -> void:
 	# Open sea all around the board, so the waves run on past its edge, and
 	# the current with them. A UV of (1, 0) is how the sea shader knows the
 	# current; draw_rect() would give it UVs of its own.
-	var view := get_viewport_rect()
+	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
 	var still := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 	var flowing := PackedVector2Array([Vector2.RIGHT, Vector2.RIGHT, Vector2.RIGHT, Vector2.RIGHT])
 	draw_colored_polygon(_corners(view), SEA, still)

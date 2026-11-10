@@ -33,7 +33,8 @@ static func presses(event: InputEvent, action: String) -> bool:
 func _input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
 	if mouse != null and grid != null:
-		var at := grid.get_hex_from_coords(mouse.position)
+		var on_board := get_viewport().canvas_transform.affine_inverse() * mouse.position
+		var at := grid.get_hex_from_coords(on_board)
 		if at != Grid.OFF_GRID:
 			hex = at
 
@@ -65,6 +66,6 @@ func steer(dir: Vector2, delta: float) -> void:
 func move_to(to: Vector2i) -> void:
 	hex = to.clamp(Vector2i.ZERO, Vector2i(Grid.COLUMNS - 1, Grid.ROWS - 1))
 	var event := InputEventMouseMotion.new()
-	event.position = grid.get_hex_center(hex)
+	event.position = get_viewport().canvas_transform * grid.get_hex_center(hex)
 	event.global_position = event.position
 	get_viewport().push_input(event, true)

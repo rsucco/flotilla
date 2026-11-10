@@ -45,7 +45,8 @@ func wait_until(condition: Callable, timeout: float, what: String) -> bool:
 
 func hover(hex: Vector2i) -> void:
 	var motion := InputEventMouseMotion.new()
-	motion.position = game.grid.get_hex_center(hex)
+	# On screen, where Root has shifted the board to
+	motion.position = game.get_viewport().canvas_transform * game.grid.get_hex_center(hex)
 	motion.global_position = motion.position
 	game.get_viewport().push_input(motion, true)
 
@@ -58,7 +59,7 @@ func click(hex: Vector2i, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 		var event := InputEventMouseButton.new()
 		event.button_index = button
 		event.pressed = pressed
-		event.position = game.grid.get_hex_center(hex)
+		event.position = game.get_viewport().canvas_transform * game.grid.get_hex_center(hex)
 		event.global_position = event.position
 		game.get_viewport().push_input(event, true)
 

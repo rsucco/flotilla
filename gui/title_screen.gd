@@ -1,4 +1,4 @@
-extends Node2D
+extends Control
 
 const HOW_TO_PLAY_SCENE := preload("res://gui/how_to_play.tscn")
 const SETTINGS_SCENE := preload("res://gui/settings.tscn")
@@ -7,6 +7,8 @@ const LOBBY_SCENE := preload("res://gui/lan_lobby.tscn")
 
 
 func _ready() -> void:
+	# The game shifts the view to centre its board; we fill the screen instead
+	get_viewport().canvas_transform = Transform2D.IDENTITY
 	# Once per run, as the game starts
 	if Settings.config == null:
 		Settings.load_settings()

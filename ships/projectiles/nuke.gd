@@ -29,11 +29,12 @@ func explode(pos: Vector2) -> void:
 
 	var flash := ColorRect.new()
 	flash.color = Color.WHITE
-	flash.size = get_viewport_rect().size
+	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
+	flash.size = view.size
 	# The player can act again while it fades, so don't eat their clicks
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_sibling(flash)
-	flash.global_position = Vector2.ZERO
+	flash.global_position = view.position
 	var tween := create_tween()
 	(
 		tween

@@ -106,7 +106,7 @@ func tap(ship: Ship, hex: Vector2i) -> void:
 	event.device = InputEvent.DEVICE_ID_EMULATION
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = game.grid.get_hex_center(hex)
+	event.position = game.get_viewport().canvas_transform * game.grid.get_hex_center(hex)
 	ship._input(event)
 	# Taken as a while later, unless the test says otherwise
 	ship._tapped_at -= Ship.DOUBLE_TAP_MS

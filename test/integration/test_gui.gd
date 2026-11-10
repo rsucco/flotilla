@@ -373,7 +373,9 @@ func test_ship_selection_centred_on_screen() -> void:
 	holder.add_child(dialog)
 	await wait_process_frames(2)
 	var centre := dialog.get_viewport_rect().size / 2
-	assert_almost_eq(dialog.get_global_rect().get_center(), centre, Vector2.ONE)
+	# On screen, after any shift a game left on the canvas
+	var on_screen := dialog.get_viewport().canvas_transform * dialog.get_global_rect().get_center()
+	assert_almost_eq(on_screen, centre, Vector2.ONE)
 
 
 func test_title_music_carries_on_through_setup_then_crossfades() -> void:

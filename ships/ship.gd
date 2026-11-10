@@ -118,7 +118,7 @@ func _input(event: InputEvent) -> void:
 	if not placing:
 		return
 	if event is InputEventMouseMotion:
-		var mouse_hex := grid.get_hex_from_coords(event.position)
+		var mouse_hex := grid.get_hex_from_coords(_on_board(event))
 		if can_place(mouse_hex, direction):
 			set_grid_position(mouse_hex, direction)
 			visible = true
@@ -135,7 +135,7 @@ func _input(event: InputEvent) -> void:
 			placed.emit()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			_tap(grid.get_hex_from_coords(event.position))
+			_tap(grid.get_hex_from_coords(_on_board(event)))
 			return
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -146,6 +146,11 @@ func _input(event: InputEvent) -> void:
 				if hex != UNPLACED:
 					placing = false
 					placed.emit()
+
+
+# Where a mouse event points on the board, as Root shifts the board on screen
+func _on_board(event: InputEventMouse) -> Vector2:
+	return get_viewport().canvas_transform.affine_inverse() * event.position
 
 
 # Scrolled `by` (up negative) while placing: the first time this scroll has

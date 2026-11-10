@@ -76,7 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouse):
 		_shortcut(event)
 		return
-	var on_hex := grid.get_hex_from_coords(event.position)
+	var on_board: Vector2 = get_viewport().canvas_transform.affine_inverse() * event.position
+	var on_hex := grid.get_hex_from_coords(on_board)
 	pointer_hex = on_hex
 	var side := grid.side_of(on_hex)
 	if event is InputEventMouseButton and event.pressed:
